@@ -1,9 +1,11 @@
+#include "naive.h"
 #include "matrix.h"
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <vector>
 
-void NaiveSoftMax(float *in, float *out, size_t row_size) {
+void NaiveSoftMax(const float *in, float *out, size_t row_size) {
     float probs_sum = 0;
 
     for (size_t i = 0; i < row_size; ++i) {
@@ -17,23 +19,22 @@ void NaiveSoftMax(float *in, float *out, size_t row_size) {
     }
 }
 
-int main() {
-    auto s = std::vector<size_t>{128, 256, 512, 1024, 2048, 4096, 8192};
-    for (auto threads : {1, 2, 4}) {
-        for (size_t N : s) {
-            size_t M = 1024;
-
-            auto empty = Empty(M, N);
-            auto matrix = GetMatrix(M, N);
-            for (size_t i = 0; i < M; ++i) {
-                NaiveSoftMax(&matrix(i, 0), &empty(i, 0), N);
-            }
-
-            empty = Empty(N, M);
-            matrix = GetMatrix(N, M);
-            for (size_t i = 0; i < N; ++i) {
-                NaiveSoftMax(&matrix(i, 0), &empty(i, 0), N);
-            }
+float RecordNaive(const float *in, float *out, size_t M, size_t N, size_t iterations) {
+    // warmup
+    for (size_t i = 0; i < 3; ++i) {
+        for (size_t r = 0; r < M; ++r) {
+            NaiveSoftMax(in + r * N, out + r * N, N);
         }
     }
+
+    const auto start = std::chrono::high_resolution_clock::now();
+    for (size_t it = 0; it < iterations; ++it) {
+        for (size_t r = 0; r < M; ++r) {
+            NaiveSoftMax(in + r * N, out + r * N, N);
+        }
+    }
+    const auto stop = std::chrono::high_resolution_clock::now();
+    const double total_ms = std::chrono::duration<double, std::milli>(stop - start).count();
+
+    return total_ms / static_cast<double>(iterations);
 }
