@@ -53,7 +53,7 @@ __global__ void CudaSoftMaxNaive(const float *in, float *out, size_t M, size_t N
     float *row_out = out + row_idx * N;
 
     for (size_t i = 0; i < N; ++i) {
-        auto prob = expf(row_in[i]);
+        auto prob = __expf(row_in[i]);
         row_out[i] = prob;
         probs_sum += prob;
     }

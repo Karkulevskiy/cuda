@@ -18,7 +18,7 @@ int main() {
     csv << "group,method,threads,M,N,time_ms,speedup,gflops,gbps\n";
 
     const std::vector<size_t> sizes{128, 256, 512, 1024, 2048, 4096, 8192};
-    const size_t iterations = 10;
+    const size_t iterations = 100;
     volatile float sink = 0.0f;
 
     auto run_benchmark = [&](const std::string &group, size_t rows, size_t cols) {
@@ -40,15 +40,27 @@ int main() {
         sink += ref(0, 0);
 
         int max_threads = omp_get_max_threads();
+        double omp_1_thread = 0.;
+        double omp_1_thread_simd = 0.;
         for (int threads = 1; threads <= max_threads; ++threads) {
             const double ms1 = RecordOmp(OmpSoftMax, matrix, out_omp, threads, iterations);
-            WriteMetrics(csv, group, "omp", threads, rows, cols, ms1, naive_ms);
+
+            if (threads == 1) {
+                omp_1_thread = ms1;
+            }
+
+            WriteMetrics(csv, group, "omp", threads, rows, cols, ms1, omp_1_thread);
             writeError("omp", threads, out_omp);
             sink += out_omp(0, 0);
 
             const double ms2 =
                 RecordOmp(OmpVectorizationSoftMax, matrix, out_simd, threads, iterations);
-            WriteMetrics(csv, group, "omp_simd", threads, rows, cols, ms2, naive_ms);
+
+            if (threads == 1) {
+                omp_1_thread_simd = ms2;
+            }
+
+            WriteMetrics(csv, group, "omp_simd", threads, rows, cols, ms2, omp_1_thread_simd);
             writeError("omp_simd", threads, out_simd);
             sink += out_simd(0, 0);
         }
