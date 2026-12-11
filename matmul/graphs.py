@@ -49,6 +49,8 @@ def load_csv(path: str) -> pd.DataFrame:
     def mk_label(r):
         if r["method"].startswith("cuda"):
             return r["method"]
+        if r["method"] == "naive":
+            return "naive"
         return "{}_{}t".format(r["method"], r["threads"])
 
     df["label"] = df.apply(mk_label, axis=1)
