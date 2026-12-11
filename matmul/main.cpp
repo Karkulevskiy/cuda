@@ -18,7 +18,8 @@ int main() {
     csv << "group,method,threads,M,N,time_ms,speedup,gflops,gbps\n";
 
     const std::vector<size_t> sizes{64, 128, 256, 512, 1024, 2048, 4096, 8192};
-    const size_t iterations = 100;
+    const size_t max_iterations = 100;
+    const double naive_budget_ms = 3000.0;
     volatile float sink = 0.0f;
 
     auto run_benchmark = [&](const std::string &group, size_t n) {
@@ -30,6 +31,15 @@ int main() {
         auto out_cuda_naive = Empty(n);
         auto out_cuda_shared = Empty(n);
         auto out_cuda_register = Empty(n);
+
+        const double probe_ms = RecordNaive(matrix_a, matrix_b, ref, 1);
+        size_t iterations = static_cast<size_t>(naive_budget_ms / probe_ms);
+        if (iterations < 1) {
+            iterations = 1;
+        }
+        if (iterations > max_iterations) {
+            iterations = max_iterations;
+        }
 
         auto writeError = [&](const std::string &method, int threads,
                               const Matrix &target) {

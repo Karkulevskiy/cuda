@@ -14,8 +14,8 @@ void NaiveCPUMatmul(const Matrix &A, const Matrix &B, Matrix &C) {
 }
 
 float RecordNaive(const Matrix &A, const Matrix &B, Matrix &C, size_t iterations) {
-    // warmup
-    for (size_t i = 0; i < 3; ++i) {
+    const size_t warmup = iterations < 3 ? iterations : 3;
+    for (size_t i = 0; i < warmup; ++i) {
         std::fill(C.data.begin(), C.data.end(), 0.0f);
         NaiveCPUMatmul(A, B, C);
     }

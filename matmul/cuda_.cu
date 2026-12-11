@@ -222,12 +222,13 @@ CudaTimes RunCudaMatmul(const MatrixView &host_A, const MatrixView &host_B,
     };
 
     float naive_ms = RecordKernel(naive_run, iterations);
+    CUDA_CHECK(cudaMemcpy(host_C_naive.data, device_C, bytes, cudaMemcpyDeviceToHost));
+
     float shared_ms = RecordKernel(shared_run, iterations);
+    CUDA_CHECK(cudaMemcpy(host_C_shared.data, device_C, bytes, cudaMemcpyDeviceToHost));
+
     float register_ms =
         RecordKernel(register_run, iterations);
-
-    CUDA_CHECK(cudaMemcpy(host_C_naive.data, device_C, bytes, cudaMemcpyDeviceToHost));
-    CUDA_CHECK(cudaMemcpy(host_C_shared.data, device_C, bytes, cudaMemcpyDeviceToHost));
     CUDA_CHECK(cudaMemcpy(host_C_register.data, device_C, bytes, cudaMemcpyDeviceToHost));
 
     CUDA_CHECK(cudaFree(device_A));

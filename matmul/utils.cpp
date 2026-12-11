@@ -10,10 +10,13 @@ void WriteMetrics(std::ostream &out, const std::string &group, const std::string
 
     double speedup = base_time_ms / time_ms;
 
-    double flops = 3.0 * static_cast<double>(M) * static_cast<double>(N);
+    double kdim = static_cast<double>(N);
+    double flops = 2.0 * static_cast<double>(M) * kdim * kdim;
     double gflops = flops / (time_sec * 1e9);
 
-    double bytes = 16.0 * static_cast<double>(M) * static_cast<double>(N);
+    double bytes = (static_cast<double>(M) * kdim + kdim * kdim +
+                    static_cast<double>(M) * static_cast<double>(N)) *
+                   4.0;
     double bandwidth_gbs = bytes / (time_sec * 1e9);
 
     out << group << "," << method << "," << threads << "," << M << "," << N << "," << time_ms << ","
