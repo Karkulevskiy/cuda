@@ -1,0 +1,6 @@
+*.csv
+matmul_bench
+plots/
+plots_errors/
+__pycache__/
+*.pyc
