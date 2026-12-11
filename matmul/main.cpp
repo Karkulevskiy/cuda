@@ -3,6 +3,7 @@
 #include "naive.h"
 #include "omp_.h"
 #include "utils.h"
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <initializer_list>
@@ -18,6 +19,7 @@ int main() {
     csv << "group,method,threads,M,N,time_ms,speedup,gflops,gbps\n";
 
     const std::vector<size_t> sizes{64, 128, 256, 512, 1024, 2048, 4096, 8192};
+    const std::vector<size_t> scaling_sizes{128, 1024, 4096};
     const size_t max_iterations = 100;
     const double naive_budget_ms = 3000.0;
     volatile float sink = 0.0f;
@@ -53,12 +55,39 @@ int main() {
         WriteMetrics(csv, group, "naive", 1, n, n, naive_ms, naive_ms);
         sink += ref(0, 0);
 
+        size_t omp_iterations = iterations > 20 ? 20 : iterations;
+
         int max_threads = omp_get_max_threads();
+        bool full_sweep = std::find(scaling_sizes.begin(), scaling_sizes.end(), n) !=
+                          scaling_sizes.end();
+
+        std::vector<int> thread_list;
+        if (full_sweep) {
+            for (int t = 1; t <= max_threads; ++t) {
+                thread_list.push_back(t);
+            }
+        } else {
+            for (int t : {1, 2, 4, max_threads}) {
+                if (t < 1 || t > max_threads) {
+                    continue;
+                }
+                bool dup = false;
+                for (int x : thread_list) {
+                    if (x == t) {
+                        dup = true;
+                    }
+                }
+                if (!dup) {
+                    thread_list.push_back(t);
+                }
+            }
+        }
+
         double omp_1_thread = 0.;
         double omp_1_thread_simd = 0.;
-        for (int threads = 1; threads <= max_threads; ++threads) {
+        for (int threads : thread_list) {
             const double ms1 = RecordOmp(OMPMatmul, matrix_a, matrix_b, out_omp,
-                                         threads, iterations);
+                                         threads, omp_iterations);
             if (threads == 1) {
                 omp_1_thread = ms1;
             }
@@ -67,7 +96,7 @@ int main() {
             sink += out_omp(0, 0);
 
             const double ms2 = RecordOmp(OMPMatmulVectorization, matrix_a,
-                                         matrix_b, out_simd, threads, iterations);
+                                         matrix_b, out_simd, threads, omp_iterations);
             if (threads == 1) {
                 omp_1_thread_simd = ms2;
             }
@@ -77,7 +106,6 @@ int main() {
             sink += out_simd(0, 0);
         }
 
-        // CUDA kernels wrap raw pointers via MatrixView
         MatrixView host_A{matrix_a.S, matrix_a.raw()};
         MatrixView host_B{matrix_b.S, matrix_b.raw()};
         MatrixView host_C_naive{out_cuda_naive.S, out_cuda_naive.raw()};
@@ -98,6 +126,10 @@ int main() {
         writeError("cuda_naive", 0, out_cuda_naive);
         writeError("cuda_shared", 0, out_cuda_shared);
         writeError("cuda_register", 0, out_cuda_register);
+
+        csv.flush();
+        err_csv.flush();
+        std::cout << "done N=" << n << " (naive " << naive_ms << " ms)\n";
     };
 
     for (size_t n : sizes) {
