@@ -1,5 +1,4 @@
 *.csv
 matmul_bench
-plots_errors/
 __pycache__/
 *.pyc

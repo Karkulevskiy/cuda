@@ -1,0 +1,8 @@
+build-sim/
+build/
+*.csv
+__pycache__/
+*.run
+core*.dump
+profile*.toml
+.vscode/
